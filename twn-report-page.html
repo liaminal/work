@@ -1,0 +1,1459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Report Local Conditions | The Weather Network</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-base:        #0d1b2a;
+  --bg-card:        #152232;
+  --bg-card-alt:    #1a2c3e;
+  --accent:         #2aace2;
+  --accent-hover:   #1f8dbf;
+  --accent-subtle:  rgba(42,172,226,0.11);
+  --accent-border:  rgba(42,172,226,0.35);
+  --border:         rgba(255,255,255,0.08);
+  --border-strong:  rgba(255,255,255,0.14);
+  --text-primary:   #ffffff;
+  --text-secondary: #8fa8bf;
+  --text-muted:     #4d6478;
+  --success:        #34c97b;
+  --success-subtle: rgba(52,201,123,0.11);
+  --success-border: rgba(52,201,123,0.3);
+  --warning:        #f59e0b;
+  --danger:         #ef4444;
+  --radius-sm:      6px;
+  --radius-md:      10px;
+  --radius-lg:      14px;
+  --radius-xl:      18px;
+  --font:           'Inter', system-ui, -apple-system, sans-serif;
+  --ease:           200ms ease;
+  --ease-slow:      350ms ease;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: var(--font);
+  background: var(--bg-base);
+  color: var(--text-primary);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; text-decoration: none; }
+button { cursor: pointer; border: none; background: none; font-family: var(--font); color: inherit; }
+textarea, input { font-family: var(--font); }
+
+/* NAV */
+.twn-nav {
+  background: #0a1520;
+  border-bottom: 1px solid var(--border);
+  height: 52px;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.nav-logo {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--text-primary);
+}
+.nav-logo-mark {
+  width: 30px; height: 30px;
+  background: var(--accent);
+  border-radius: 7px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px;
+}
+
+/* WRAPPER */
+.report-wrapper {
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 24px 16px 80px;
+}
+
+/* BACK LINK */
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-bottom: 22px;
+  transition: color var(--ease);
+}
+.back-link:hover { color: var(--text-primary); }
+
+/* REPORT HEADER */
+.report-header { margin-bottom: 22px; }
+.report-title {
+  font-size: 22px;
+  font-weight: 700;
+  margin-bottom: 5px;
+}
+.report-meta {
+  font-size: 13px;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.report-meta-dot { color: var(--text-muted); }
+
+/* PROGRESS BAR */
+.progress-bar {
+  display: flex;
+  align-items: center;
+  margin-bottom: 28px;
+  position: relative;
+}
+.prog-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.prog-dot {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--border-strong);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  background: var(--bg-card);
+  position: relative;
+  z-index: 1;
+  transition: all var(--ease);
+}
+.prog-dot.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(42,172,226,0.15);
+}
+.prog-dot.done {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+.prog-dot.skipped {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+  opacity: 0.5;
+}
+.prog-label {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  transition: color var(--ease);
+}
+.prog-label.active { color: var(--accent); }
+.prog-label.done   { color: var(--text-secondary); }
+.prog-line {
+  flex: 1;
+  height: 2px;
+  background: var(--border-strong);
+  margin: 0 4px;
+  margin-bottom: 14px;
+  transition: background 400ms ease;
+}
+.prog-line.done { background: var(--accent); }
+
+/* STEP PANELS */
+.steps-container { position: relative; min-height: 300px; }
+.step-panel { display: none; }
+.step-panel.active {
+  display: block;
+  animation: stepIn 250ms ease forwards;
+}
+.step-panel.slide-back {
+  animation: stepInBack 250ms ease forwards;
+}
+@keyframes stepIn {
+  from { opacity: 0; transform: translateX(24px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes stepInBack {
+  from { opacity: 0; transform: translateX(-24px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+.step-question {
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 18px;
+  line-height: 1.3;
+}
+.step-hint {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: 18px;
+  margin-top: -12px;
+}
+
+/* STEP NAV */
+.step-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+.step-nav.no-back { justify-content: flex-end; }
+.btn-back {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  padding: 8px 4px;
+  transition: color var(--ease);
+}
+.btn-back:hover { color: var(--text-primary); }
+.btn-next {
+  background: var(--accent);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 10px 22px;
+  border-radius: var(--radius-md);
+  transition: background var(--ease), opacity var(--ease), transform var(--ease);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn-next:hover:not(:disabled) { background: var(--accent-hover); }
+.btn-next:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.btn-submit {
+  background: var(--success);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 10px 22px;
+  border-radius: var(--radius-md);
+  transition: all var(--ease);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn-submit:hover { background: #28b36b; }
+
+/* ── STEP 1: TYPE GRID ── */
+.type-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
+}
+.type-card {
+  background: var(--bg-card-alt);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px 10px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color var(--ease), background var(--ease);
+  -webkit-user-select: none;
+  user-select: none;
+  position: relative;
+}
+.type-card:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-card-hover, #1f3348);
+}
+.type-card.selected {
+  border-color: var(--accent);
+  background: var(--accent-subtle);
+}
+.type-card.selected .tc-check {
+  opacity: 1;
+  transform: scale(1);
+}
+.tc-icon { font-size: 28px; margin-bottom: 7px; display: block; }
+.tc-label { font-size: 12px; font-weight: 600; color: var(--text-primary); line-height: 1.2; }
+.tc-check {
+  position: absolute;
+  top: 6px; right: 7px;
+  width: 16px; height: 16px;
+  background: var(--accent);
+  border-radius: 50%;
+  font-size: 9px;
+  display: flex; align-items: center; justify-content: center;
+  color: #fff;
+  opacity: 0;
+  transform: scale(0.5);
+  transition: opacity var(--ease), transform var(--ease);
+}
+/* "nothing / clearing up" spans full remaining width */
+.type-card.wide { grid-column: span 1; }
+
+/* ── STEP 2: INTENSITY ── */
+.intensity-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.int-pill {
+  flex: 1;
+  min-width: 110px;
+  background: var(--bg-card-alt);
+  border: 2px solid var(--border);
+  border-radius: 40px;
+  padding: 11px 16px;
+  text-align: center;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  transition: all var(--ease);
+}
+.int-pill:hover { border-color: var(--border-strong); color: var(--text-primary); }
+.int-pill.selected {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.int-desc {
+  display: block;
+  font-size: 10px;
+  font-weight: 400;
+  opacity: 0.8;
+  margin-top: 2px;
+}
+
+/* ── STEP 3: TIMING ── */
+.timing-list { display: flex; flex-direction: column; gap: 8px; }
+.timing-option {
+  background: var(--bg-card-alt);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transition: all var(--ease);
+}
+.timing-option:hover { border-color: var(--border-strong); }
+.timing-option.selected {
+  border-color: var(--accent);
+  background: var(--accent-subtle);
+}
+.timing-radio {
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  border: 2px solid var(--border-strong);
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  transition: all var(--ease);
+}
+.timing-option.selected .timing-radio {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.timing-option.selected .timing-radio::after {
+  content: '';
+  width: 6px; height: 6px;
+  background: #fff;
+  border-radius: 50%;
+}
+.timing-text { flex: 1; }
+.timing-main { font-size: 14px; font-weight: 600; }
+.timing-sub  { font-size: 11px; color: var(--text-secondary); margin-top: 1px; }
+
+/* ── STEP 4: LOCATION ── */
+.location-card {
+  background: var(--bg-card-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  margin-bottom: 14px;
+}
+.loc-detected {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.loc-pin { font-size: 22px; }
+.loc-info {}
+.loc-city { font-size: 16px; font-weight: 700; margin-bottom: 3px; }
+.loc-badge {
+  font-size: 10px;
+  color: var(--text-muted);
+  background: var(--bg-card);
+  border-radius: 4px;
+  padding: 2px 6px;
+  display: inline-block;
+}
+.loc-change-btn {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--accent);
+  font-weight: 600;
+  padding: 0;
+  transition: color var(--ease);
+}
+.loc-change-btn:hover { color: var(--accent-hover); }
+.loc-manual {
+  display: none;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.loc-manual.open { display: block; }
+.loc-input {
+  width: 100%;
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 9px 12px;
+  color: var(--text-primary);
+  font-size: 14px;
+  outline: none;
+  transition: border-color var(--ease);
+}
+.loc-input:focus { border-color: var(--accent); }
+.loc-input::placeholder { color: var(--text-muted); }
+
+/* Shimmer while geolocating */
+.loc-shimmer {
+  height: 50px;
+  background: linear-gradient(90deg, var(--bg-card) 25%, var(--bg-card-hover,#1f3348) 50%, var(--bg-card) 75%);
+  background-size: 200% 100%;
+  border-radius: var(--radius-sm);
+  animation: shimmer 1.4s infinite;
+}
+@keyframes shimmer {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* Note */
+.note-section { margin-bottom: 4px; }
+.note-label {
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 8px;
+  display: block;
+}
+.note-optional { color: var(--text-muted); font-weight: 400; }
+.note-textarea {
+  width: 100%;
+  background: var(--bg-card-alt);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  color: var(--text-primary);
+  font-size: 13px;
+  min-height: 80px;
+  resize: vertical;
+  outline: none;
+  transition: border-color var(--ease);
+  line-height: 1.5;
+}
+.note-textarea:focus { border-color: var(--accent); }
+.note-textarea::placeholder { color: var(--text-muted); }
+.char-row {
+  display: flex;
+  justify-content: flex-end;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 5px;
+}
+.char-row.over { color: var(--danger); }
+
+/* ── LOADING ── */
+.loading-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 0;
+  gap: 18px;
+}
+.spinner {
+  width: 44px; height: 44px;
+  border: 4px solid rgba(42,172,226,0.2);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 700ms linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-text {
+  font-size: 15px;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+/* ── CONFIRMATION ── */
+.confirm-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.confirm-check {
+  width: 72px; height: 72px;
+  background: var(--success);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 34px;
+  color: #fff;
+  margin-bottom: 18px;
+  animation: popIn 400ms cubic-bezier(.34,1.56,.64,1) forwards;
+}
+@keyframes popIn {
+  from { transform: scale(0.3); opacity: 0; }
+  to   { transform: scale(1);   opacity: 1; }
+}
+.confirm-title {
+  font-size: 22px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.confirm-sub {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin-bottom: 22px;
+}
+
+.confirm-summary {
+  background: var(--bg-card-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px 18px;
+  margin-bottom: 18px;
+  text-align: left;
+  width: 100%;
+}
+.summary-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+.summary-row:last-child { margin-bottom: 0; }
+.summary-ico { font-size: 17px; flex-shrink: 0; }
+.summary-val { font-weight: 600; color: var(--text-primary); }
+
+/* Community stats */
+.community-card {
+  background: var(--bg-card-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 16px 18px;
+  margin-bottom: 22px;
+  width: 100%;
+  text-align: left;
+}
+.community-title {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+  margin-bottom: 14px;
+}
+.comm-total {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin-bottom: 14px;
+}
+.comm-total strong { color: var(--text-primary); }
+
+.stat-bar-row {
+  margin-bottom: 10px;
+}
+.stat-bar-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+.stat-bar-name { color: var(--text-secondary); }
+.stat-bar-pct  { color: var(--text-muted); font-weight: 600; }
+.stat-bar-track {
+  height: 6px;
+  background: var(--bg-card);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.stat-bar-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 3px;
+  width: 0;
+  transition: width 600ms ease-out;
+}
+.stat-bar-fill.bar2 { background: #5b9fd4; }
+.stat-bar-fill.bar3 { background: var(--text-muted); }
+
+.confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 10px 20px;
+  border-radius: var(--radius-md);
+  transition: background var(--ease);
+}
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-secondary {
+  background: var(--bg-card-alt);
+  border: 1px solid var(--border-strong);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 10px 20px;
+  border-radius: var(--radius-md);
+  transition: all var(--ease);
+  display: inline-block;
+}
+.btn-secondary:hover { color: var(--text-primary); border-color: var(--accent); }
+
+/* Already-submitted gate */
+.already-gate {
+  background: var(--bg-card-alt);
+  border: 1px solid var(--success-border);
+  border-radius: var(--radius-lg);
+  padding: 28px 24px;
+  text-align: center;
+}
+.already-gate h2 { font-size: 18px; margin: 12px 0 6px; }
+.already-gate p  { font-size: 14px; color: var(--text-secondary); margin-bottom: 18px; }
+.already-gate-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+/* Sticky mobile submit */
+@media (max-width: 500px) {
+  .btn-submit, .btn-next {
+    position: sticky;
+    bottom: 16px;
+  }
+  .type-grid { grid-template-columns: repeat(2, 1fr); }
+  .intensity-pills { flex-direction: column; }
+  .int-pill { min-width: 0; }
+  .confirm-actions { flex-direction: column; }
+  .btn-primary, .btn-secondary { width: 100%; text-align: center; }
+}
+
+@media (max-width: 380px) {
+  .prog-label { display: none; }
+}
+</style>
+</head>
+<body>
+
+<nav class="twn-nav">
+  <div class="nav-logo">
+    <div class="nav-logo-mark">🌤</div>
+    <span>The Weather Network</span>
+  </div>
+</nav>
+
+<div class="report-wrapper">
+
+  <a href="twn-main-page.html" class="back-link">← Back to Mississauga Weather</a>
+
+  <div class="report-header">
+    <h1 class="report-title">Report Local Conditions</h1>
+    <div class="report-meta">
+      <span>📍 Mississauga, ON</span>
+      <span class="report-meta-dot">·</span>
+      <span id="reportTime"></span>
+    </div>
+  </div>
+
+  <!-- PROGRESS BAR -->
+  <div class="progress-bar" role="progressbar" aria-label="Report progress" aria-valuenow="1" aria-valuemax="5" id="progressBar">
+    <div class="prog-step">
+      <div class="prog-dot active" id="dot1">1</div>
+      <div class="prog-label active" id="lbl1">Type</div>
+    </div>
+    <div class="prog-line" id="line1"></div>
+    <div class="prog-step">
+      <div class="prog-dot" id="dot2">2</div>
+      <div class="prog-label" id="lbl2">Intensity</div>
+    </div>
+    <div class="prog-line" id="line2"></div>
+    <div class="prog-step">
+      <div class="prog-dot" id="dot3">3</div>
+      <div class="prog-label" id="lbl3">Timing</div>
+    </div>
+    <div class="prog-line" id="line3"></div>
+    <div class="prog-step">
+      <div class="prog-dot" id="dot4">4</div>
+      <div class="prog-label" id="lbl4">Location</div>
+    </div>
+    <div class="prog-line" id="line4"></div>
+    <div class="prog-step">
+      <div class="prog-dot" id="dot5">✓</div>
+      <div class="prog-label" id="lbl5">Done</div>
+    </div>
+  </div>
+
+  <!-- ALREADY SUBMITTED GATE (shown by JS if needed) -->
+  <div id="alreadyGate" style="display:none;">
+    <div class="already-gate">
+      <div style="font-size:40px;">✅</div>
+      <h2>You've already reported today</h2>
+      <p>Want to update your report with new information?</p>
+      <div class="already-gate-actions">
+        <button class="btn-primary" id="updateReportBtn">Update My Report</button>
+        <a href="twn-main-page.html" class="btn-secondary">Go Back</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP PANELS -->
+  <div class="steps-container" id="stepsContainer">
+
+    <!-- STEP 1: PRECIPITATION TYPE -->
+    <div class="step-panel active" id="step-1" role="form" aria-label="Step 1: Select precipitation type">
+      <h2 class="step-question">What's happening outside right now?</h2>
+
+      <div class="type-grid" id="typeGrid" role="radiogroup" aria-label="Precipitation type">
+
+        <div class="type-card" data-type="rain" data-label="Rain" data-skip-intensity="false" tabindex="0" role="radio" aria-checked="false">
+          <div class="tc-check">✓</div>
+          <span class="tc-icon">🌧</span>
+          <span class="tc-label">Rain</span>
+        </div>
+
+        <div class="type-card" data-type="light-rain" data-label="Light Rain" data-skip-intensity="true" data-preset-intensity="light" tabindex="0" role="radio" aria-checked="false">
+          <div class="tc-check">✓</div>
+          <span class="tc-icon">🌦</span>
+          <span class="tc-label">Light Rain</span>
+        </div>
+
+        <div class="type-card" data-type="heavy-rain" data-label="Heavy Rain" data-skip-intensity="true" data-preset-intensity="heavy" tabindex="0" role="radio" aria-checked="false">
+          <div class="tc-check">✓</div>
+          <span class="tc-icon">⛈</span>
+          <span class="tc-label">Heavy Rain</span>
+        </div>
+
+        <div class="type-card" data-type="drizzle" data-label="Drizzle" data-skip-intensity="true" data-preset-intensity="light" tabindex="0" role="radio" aria-checked="false">
+          <div class="tc-check">✓</div>
+          <span class="tc-icon">🌫</span>
+          <span class="tc-label">Drizzle</span>
+        </div>
+
+        <div class="type-card" data-type="snow" data-label="Snow" data-skip-intensity="false" tabindex="0" role="radio" aria-checked="false">
+          <div class="tc-check">✓</div>
+          <span class="tc-icon">🌨</span>
+          <span class="tc-label">Snow</span>
+        </div>
+
+        <div class="type-card" data-type="light-snow" data-label="Light Snow" data-skip-intensity="true" data-preset-intensity="light" tabindex="0" role="radio" aria-checked="false">
+          <div class="tc-check">✓</div>
+          <span class="tc-icon">🌨</span>
+          <span class="tc-label">Light Snow</span>
+        </div>
+
+        <div class="type-card" data-type="heavy-snow" data-label="Heavy Snow" data-skip-intensity="true" data-preset-intensity="heavy" tabindex="0" role="radio" aria-checked="false">
+          <div class="tc-check">✓</div>
+          <span class="tc-icon">❄️</span>
+          <span class="tc-label">Heavy Snow</span>
+        </div>
+
+        <div class="type-card" data-type="freezing-rain" data-label="Freezing Rain" data-skip-intensity="true" data-preset-intensity="moderate" tabindex="0" role="radio" aria-checked="false">
+          <div class="tc-check">✓</div>
+          <span class="tc-icon">🧊</span>
+          <span class="tc-label">Freezing Rain</span>
+        </div>
+
+        <div class="type-card" data-type="sleet" data-label="Sleet" data-skip-intensity="true" data-preset-intensity="moderate" tabindex="0" role="radio" aria-checked="false">
+          <div class="tc-check">✓</div>
+          <span class="tc-icon">🌩</span>
+          <span class="tc-label">Sleet</span>
+        </div>
+
+        <div class="type-card" data-type="hail" data-label="Hail" data-skip-intensity="true" data-preset-intensity="heavy" tabindex="0" role="radio" aria-checked="false">
+          <div class="tc-check">✓</div>
+          <span class="tc-icon">⛈</span>
+          <span class="tc-label">Hail</span>
+        </div>
+
+        <div class="type-card wide" data-type="nothing" data-label="Clearing Up" data-skip-intensity="true" data-preset-intensity="" tabindex="0" role="radio" aria-checked="false" style="grid-column: span 2;">
+          <div class="tc-check">✓</div>
+          <span class="tc-icon">🌤</span>
+          <span class="tc-label">Clearing Up / Nothing</span>
+        </div>
+
+      </div>
+
+      <div class="step-nav no-back">
+        <button class="btn-next" id="next1Btn" disabled aria-label="Next step">
+          Next <span>→</span>
+        </button>
+      </div>
+    </div><!-- /step-1 -->
+
+    <!-- STEP 2: INTENSITY -->
+    <div class="step-panel" id="step-2" role="form" aria-label="Step 2: Select intensity" aria-live="polite">
+      <h2 class="step-question" id="intensityQ">How intense is the rain?</h2>
+      <p class="step-hint" id="intensityHint">Choose the option that best matches what you're seeing.</p>
+
+      <div class="intensity-pills" id="intensityPills" role="radiogroup" aria-label="Intensity level">
+        <!-- Populated dynamically -->
+      </div>
+
+      <div class="step-nav">
+        <button class="btn-back" id="back2Btn">← Back</button>
+        <button class="btn-next" id="next2Btn" disabled>Next →</button>
+      </div>
+    </div><!-- /step-2 -->
+
+    <!-- STEP 3: TIMING -->
+    <div class="step-panel" id="step-3" role="form" aria-label="Step 3: When did it start" aria-live="polite">
+      <h2 class="step-question" id="timingQ">When did it start?</h2>
+
+      <div class="timing-list" id="timingList" role="radiogroup" aria-label="Timing selection">
+        <div class="timing-option" data-timing="just-now" tabindex="0" role="radio" aria-checked="false">
+          <div class="timing-radio"></div>
+          <div class="timing-text">
+            <div class="timing-main">Just started</div>
+            <div class="timing-sub">Within the last couple of minutes</div>
+          </div>
+        </div>
+        <div class="timing-option" data-timing="lt-15" tabindex="0" role="radio" aria-checked="false">
+          <div class="timing-radio"></div>
+          <div class="timing-text">
+            <div class="timing-main">Less than 15 minutes ago</div>
+          </div>
+        </div>
+        <div class="timing-option" data-timing="15-30" tabindex="0" role="radio" aria-checked="false">
+          <div class="timing-radio"></div>
+          <div class="timing-text">
+            <div class="timing-main">15 – 30 minutes ago</div>
+          </div>
+        </div>
+        <div class="timing-option" data-timing="gt-30" tabindex="0" role="radio" aria-checked="false">
+          <div class="timing-radio"></div>
+          <div class="timing-text">
+            <div class="timing-main">More than 30 minutes ago</div>
+          </div>
+        </div>
+        <div class="timing-option" data-timing="stopped" tabindex="0" role="radio" aria-checked="false">
+          <div class="timing-radio"></div>
+          <div class="timing-text">
+            <div class="timing-main">It has already stopped</div>
+            <div class="timing-sub">Recently ended in my area</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="step-nav">
+        <button class="btn-back" id="back3Btn">← Back</button>
+        <button class="btn-next" id="next3Btn" disabled>Next →</button>
+      </div>
+    </div><!-- /step-3 -->
+
+    <!-- STEP 4: LOCATION + NOTE -->
+    <div class="step-panel" id="step-4" role="form" aria-label="Step 4: Confirm location" aria-live="polite">
+      <h2 class="step-question">Confirm your location</h2>
+      <p class="step-hint">Your report will be associated with this area.</p>
+
+      <div class="location-card" id="locationCard">
+        <!-- Populated by JS: shimmer → detected or manual -->
+        <div class="loc-shimmer"></div>
+      </div>
+
+      <div class="note-section">
+        <label class="note-label" for="noteInput">
+          Add a note <span class="note-optional">(optional)</span>
+        </label>
+        <textarea
+          class="note-textarea"
+          id="noteInput"
+          maxlength="140"
+          placeholder="e.g. 'Thunder starting', 'Roads flooding near Hurontario', 'Hail the size of marbles'…"
+          aria-label="Optional note about conditions"
+        ></textarea>
+        <div class="char-row" id="charRow"><span id="charCount">0</span>/140</div>
+      </div>
+
+      <div class="step-nav">
+        <button class="btn-back" id="back4Btn">← Back</button>
+        <button class="btn-submit" id="submitBtn">Submit My Report →</button>
+      </div>
+    </div><!-- /step-4 -->
+
+    <!-- LOADING -->
+    <div class="step-panel" id="step-loading" aria-live="polite" aria-label="Submitting report">
+      <div class="loading-center">
+        <div class="spinner" role="status"></div>
+        <p class="loading-text">Submitting your report…</p>
+      </div>
+    </div>
+
+    <!-- CONFIRMATION -->
+    <div class="step-panel" id="step-done" aria-live="polite" aria-label="Report submitted successfully">
+      <div class="confirm-center">
+        <div class="confirm-check" role="img" aria-label="Success">✓</div>
+        <h2 class="confirm-title">Thank you for your report!</h2>
+        <p class="confirm-sub">Your data helps The Weather Network deliver more<br>accurate, hyperlocal forecasts.</p>
+
+        <div class="confirm-summary" id="confirmSummary">
+          <!-- Populated by JS -->
+        </div>
+
+        <div class="community-card" id="communityCard">
+          <!-- Populated by JS -->
+        </div>
+
+        <div class="confirm-actions">
+          <a href="twn-main-page.html" class="btn-secondary">← Back to Mississauga</a>
+          <button class="btn-primary" id="reportAnotherBtn">Report Another Location</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /steps-container -->
+
+</div><!-- /report-wrapper -->
+
+<script>
+// ════════════════════════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════════════════════════
+const state = {
+  step:      1,
+  direction: 'forward',    // 'forward' | 'back' — controls animation
+  precipType:    null,     // e.g. 'rain'
+  precipLabel:   null,     // e.g. 'Rain'
+  skipIntensity: false,
+  intensity:     null,
+  intensityLabel: null,
+  timing:        null,
+  timingLabel:   null,
+  location: {
+    auto:   null,          // { label, lat, lon } from Geolocation
+    manual: null,          // user typed string
+    active: 'auto'
+  },
+  note: ''
+};
+
+const INTENSITY_SETS = {
+  rain: [
+    { id:'light',      label:'Light',      desc:'Mist-like' },
+    { id:'moderate',   label:'Moderate',   desc:'Steady rain' },
+    { id:'heavy',      label:'Heavy',      desc:'Downpour' },
+    { id:'torrential', label:'Torrential', desc:'Flooding risk' }
+  ],
+  snow: [
+    { id:'flurries',  label:'Flurries',  desc:'Scattered' },
+    { id:'light',     label:'Light',     desc:'Dusting' },
+    { id:'moderate',  label:'Moderate',  desc:'Steady fall' },
+    { id:'heavy',     label:'Heavy',     desc:'Reduced visibility' },
+    { id:'blizzard',  label:'Blizzard',  desc:'Dangerous' }
+  ]
+};
+
+const TIMING_LABELS = {
+  'just-now': 'Just started',
+  'lt-15':    'Started < 15 min ago',
+  '15-30':    'Started 15–30 min ago',
+  'gt-30':    'Started 30+ min ago',
+  'stopped':  'Already stopped'
+};
+
+// ════════════════════════════════════════════════════════════
+// REPORT TIME
+// ════════════════════════════════════════════════════════════
+const now = new Date();
+document.getElementById('reportTime').textContent =
+  now.toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+
+// ════════════════════════════════════════════════════════════
+// ALREADY SUBMITTED GATE
+// ════════════════════════════════════════════════════════════
+const SKEY = 'twn_report_last_submit';
+const SDATAKEY = 'twn_report_last_data';
+
+function isToday(isoStr) {
+  if (!isoStr) return false;
+  return new Date(isoStr).toDateString() === new Date().toDateString();
+}
+
+const lastSubmit = localStorage.getItem(SKEY);
+if (isToday(lastSubmit)) {
+  document.getElementById('alreadyGate').style.display = 'block';
+  document.getElementById('stepsContainer').style.display = 'none';
+  document.getElementById('progressBar').style.display = 'none';
+}
+
+document.getElementById('updateReportBtn')?.addEventListener('click', () => {
+  localStorage.removeItem(SKEY);
+  document.getElementById('alreadyGate').style.display = 'none';
+  document.getElementById('stepsContainer').style.display = 'block';
+  document.getElementById('progressBar').style.display = 'flex';
+});
+
+// ════════════════════════════════════════════════════════════
+// GEOLOCATION — fire on page load for snappy step 4
+// ════════════════════════════════════════════════════════════
+let geoResolved = false;
+function requestGeo() {
+  if (!navigator.geolocation) { geoResolved = true; return; }
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      state.location.auto = {
+        lat: pos.coords.latitude.toFixed(4),
+        lon: pos.coords.longitude.toFixed(4),
+        label: 'Mississauga, ON'  // In production: reverse-geocode here
+      };
+      geoResolved = true;
+    },
+    () => { geoResolved = true; },
+    { timeout: 10000 }
+  );
+}
+requestGeo();
+
+// ════════════════════════════════════════════════════════════
+// STEP NAVIGATION
+// ════════════════════════════════════════════════════════════
+function showPanel(id, dir) {
+  document.querySelectorAll('.step-panel').forEach(p => {
+    p.classList.remove('active', 'slide-back');
+  });
+  const panel = document.getElementById(id);
+  panel.classList.remove('slide-back');
+  void panel.offsetWidth; // reflow to restart animation
+  if (dir === 'back') panel.classList.add('slide-back');
+  panel.classList.add('active');
+  panel.focus && panel.querySelector('h2,div,button') && panel.querySelector('h2,div,button').focus?.();
+}
+
+function updateProgress(step) {
+  const skipInt = state.skipIntensity;
+  // step is 1-4 or 'loading'/'done'
+  const dots   = [1,2,3,4,5].map(i => document.getElementById(`dot${i}`));
+  const labels = [1,2,3,4,5].map(i => document.getElementById(`lbl${i}`));
+  const lines  = [1,2,3,4].map(i => document.getElementById(`line${i}`));
+
+  const numStep = typeof step === 'number' ? step : 5;
+
+  dots.forEach((dot, i) => {
+    const s = i + 1;
+    dot.classList.remove('active','done','skipped');
+    labels[i].classList.remove('active','done');
+    if (i === 1 && skipInt) {
+      // intensity skipped
+      if (numStep > 2) { dot.classList.add('skipped'); labels[i].classList.add('done'); }
+      else             { /* future */ }
+    } else if (s < numStep)  { dot.classList.add('done');   labels[i].classList.add('done'); }
+    else if (s === numStep) { dot.classList.add('active'); labels[i].classList.add('active'); }
+  });
+
+  lines.forEach((line, i) => {
+    const passedStep = i + 1; // line after step i+1
+    if (passedStep < numStep) line.classList.add('done');
+    else line.classList.remove('done');
+  });
+
+  document.getElementById('progressBar').setAttribute('aria-valuenow', numStep);
+}
+
+function goToStep(target, dir = 'forward') {
+  state.direction = dir;
+  state.step = typeof target === 'number' ? target : -1;
+  const panelId = typeof target === 'number' ? `step-${target}` : `step-${target}`;
+  showPanel(panelId, dir);
+
+  if (typeof target === 'number') {
+    updateProgress(target);
+    if (target === 4) renderLocationStep();
+  } else if (target === 'loading') {
+    updateProgress(4);
+  } else if (target === 'done') {
+    updateProgress(5);
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+// STEP 1 — TYPE SELECTION
+// ════════════════════════════════════════════════════════════
+const next1Btn = document.getElementById('next1Btn');
+
+document.getElementById('typeGrid').addEventListener('click', e => {
+  const card = e.target.closest('.type-card');
+  if (!card) return;
+  selectType(card);
+});
+document.getElementById('typeGrid').addEventListener('keydown', e => {
+  if (e.key === 'Enter' || e.key === ' ') {
+    const card = e.target.closest('.type-card');
+    if (card) { e.preventDefault(); selectType(card); }
+  }
+});
+
+function selectType(card) {
+  document.querySelectorAll('.type-card').forEach(c => {
+    c.classList.remove('selected');
+    c.setAttribute('aria-checked','false');
+  });
+  card.classList.add('selected');
+  card.setAttribute('aria-checked','true');
+
+  state.precipType    = card.dataset.type;
+  state.precipLabel   = card.dataset.label;
+  state.skipIntensity = card.dataset.skipIntensity === 'true';
+  state.intensity     = card.dataset.presetIntensity || null;
+  state.intensityLabel= state.intensity ? capitalize(state.intensity) : null;
+
+  next1Btn.disabled = false;
+}
+
+next1Btn.addEventListener('click', () => {
+  if (state.skipIntensity) {
+    goToStep(3, 'forward');
+  } else {
+    buildIntensityPills();
+    goToStep(2, 'forward');
+  }
+});
+
+// ════════════════════════════════════════════════════════════
+// STEP 2 — INTENSITY
+// ════════════════════════════════════════════════════════════
+const next2Btn = document.getElementById('next2Btn');
+document.getElementById('back2Btn').addEventListener('click', () => goToStep(1, 'back'));
+
+function buildIntensityPills() {
+  const key  = state.precipType === 'snow' ? 'snow' : 'rain';
+  const opts = INTENSITY_SETS[key] || INTENSITY_SETS.rain;
+  const q    = document.getElementById('intensityQ');
+  q.textContent = `How intense is the ${state.precipLabel?.toLowerCase()}?`;
+
+  const container = document.getElementById('intensityPills');
+  container.innerHTML = '';
+  state.intensity = null;
+  state.intensityLabel = null;
+  next2Btn.disabled = true;
+
+  opts.forEach(opt => {
+    const pill = document.createElement('button');
+    pill.className = 'int-pill';
+    pill.setAttribute('role','radio');
+    pill.setAttribute('aria-checked','false');
+    pill.innerHTML = `${opt.label}<span class="int-desc">${opt.desc}</span>`;
+    pill.addEventListener('click', () => {
+      container.querySelectorAll('.int-pill').forEach(p => {
+        p.classList.remove('selected');
+        p.setAttribute('aria-checked','false');
+      });
+      pill.classList.add('selected');
+      pill.setAttribute('aria-checked','true');
+      state.intensity = opt.id;
+      state.intensityLabel = opt.label;
+      next2Btn.disabled = false;
+    });
+    container.appendChild(pill);
+  });
+}
+
+next2Btn.addEventListener('click', () => goToStep(3, 'forward'));
+
+// ════════════════════════════════════════════════════════════
+// STEP 3 — TIMING
+// ════════════════════════════════════════════════════════════
+const next3Btn = document.getElementById('next3Btn');
+document.getElementById('back3Btn').addEventListener('click', () => {
+  if (state.skipIntensity) goToStep(1, 'back');
+  else goToStep(2, 'back');
+});
+
+// Adapt timing question for "nothing/clearing up"
+const timingQ = document.getElementById('timingQ');
+
+function adaptTimingStep() {
+  if (state.precipType === 'nothing') {
+    timingQ.textContent = 'When did it stop?';
+    // Hide "already stopped" option (redundant for this type)
+    document.querySelectorAll('.timing-option').forEach(o => {
+      if (o.dataset.timing === 'stopped') o.style.display = 'none';
+      else o.style.display = '';
+    });
+  } else {
+    timingQ.textContent = 'When did it start?';
+    document.querySelectorAll('.timing-option').forEach(o => o.style.display = '');
+  }
+  // Reset selection
+  document.querySelectorAll('.timing-option').forEach(o => {
+    o.classList.remove('selected');
+    o.setAttribute('aria-checked','false');
+  });
+  state.timing = null;
+  next3Btn.disabled = true;
+}
+
+document.getElementById('timingList').addEventListener('click', e => {
+  const opt = e.target.closest('.timing-option');
+  if (!opt || opt.style.display === 'none') return;
+  document.querySelectorAll('.timing-option').forEach(o => {
+    o.classList.remove('selected');
+    o.setAttribute('aria-checked','false');
+  });
+  opt.classList.add('selected');
+  opt.setAttribute('aria-checked','true');
+  state.timing = opt.dataset.timing;
+  state.timingLabel = TIMING_LABELS[state.timing];
+  next3Btn.disabled = false;
+});
+document.getElementById('timingList').addEventListener('keydown', e => {
+  if (e.key === 'Enter' || e.key === ' ') {
+    const opt = e.target.closest('.timing-option');
+    if (opt) { e.preventDefault(); opt.click(); }
+  }
+});
+
+next3Btn.addEventListener('click', () => {
+  adaptTimingStep(); // ensure state is synced, then move
+  goToStep(4, 'forward');
+});
+
+// Override next3 click to adapt first
+next3Btn.removeEventListener('click', null);
+next3Btn.addEventListener('click', () => goToStep(4, 'forward'));
+
+// ════════════════════════════════════════════════════════════
+// STEP 4 — LOCATION + NOTE
+// ════════════════════════════════════════════════════════════
+document.getElementById('back4Btn').addEventListener('click', () => goToStep(3, 'back'));
+
+function renderLocationStep() {
+  adaptTimingStep(); // reset timing question for proper label
+  const card = document.getElementById('locationCard');
+
+  if (geoResolved && state.location.auto) {
+    renderLocationDetected(card, state.location.auto.label);
+  } else if (geoResolved && !state.location.auto) {
+    // Geo failed — show manual open
+    renderLocationManualOpen(card);
+  } else {
+    // Still resolving — show shimmer, poll
+    card.innerHTML = '<div class="loc-shimmer"></div>';
+    const poll = setInterval(() => {
+      if (geoResolved) {
+        clearInterval(poll);
+        if (state.location.auto) renderLocationDetected(card, state.location.auto.label);
+        else renderLocationManualOpen(card);
+      }
+    }, 300);
+  }
+}
+
+function renderLocationDetected(card, label) {
+  state.location.active = 'auto';
+  card.innerHTML = `
+    <div class="loc-detected">
+      <span class="loc-pin">📍</span>
+      <div class="loc-info">
+        <div class="loc-city">${label}</div>
+        <span class="loc-badge">Detected from your browser</span>
+        <button class="loc-change-btn" id="changeLocBtn">Use a different location ↓</button>
+      </div>
+    </div>
+    <div class="loc-manual" id="locManual">
+      <input class="loc-input" id="locInput" type="text" placeholder="e.g. Brampton, ON  or  L6P 3K2">
+    </div>
+  `;
+  document.getElementById('changeLocBtn').addEventListener('click', () => {
+    const manual = document.getElementById('locManual');
+    manual.classList.toggle('open');
+    if (manual.classList.contains('open')) {
+      document.getElementById('locInput').focus();
+      state.location.active = 'manual';
+    } else {
+      state.location.active = 'auto';
+    }
+  });
+  document.getElementById('locInput')?.addEventListener('input', e => {
+    state.location.manual = e.target.value.trim();
+  });
+}
+
+function renderLocationManualOpen(card) {
+  state.location.active = 'manual';
+  card.innerHTML = `
+    <p style="font-size:13px;color:var(--text-secondary);margin-bottom:10px;">
+      📍 We couldn't detect your location — please enter it below.
+    </p>
+    <input class="loc-input" id="locInput" type="text" placeholder="e.g. Mississauga, ON  or  L5B 4A1">
+  `;
+  document.getElementById('locInput')?.addEventListener('input', e => {
+    state.location.manual = e.target.value.trim();
+  });
+}
+
+// Note character counter
+document.getElementById('noteInput').addEventListener('input', function() {
+  state.note = this.value;
+  const len = this.value.length;
+  document.getElementById('charCount').textContent = len;
+  document.getElementById('charRow').classList.toggle('over', len >= 130);
+});
+
+// ════════════════════════════════════════════════════════════
+// SUBMIT
+// ════════════════════════════════════════════════════════════
+document.getElementById('submitBtn').addEventListener('click', submitReport);
+
+async function submitReport() {
+  goToStep('loading', 'forward');
+
+  const payload = {
+    precip_type: state.precipType,
+    intensity:   state.intensity,
+    timing:      state.timing,
+    location: state.location.active === 'auto'
+      ? state.location.auto
+      : { label: state.location.manual || 'Mississauga, ON' },
+    note:      state.note,
+    client_ts: new Date().toISOString()
+  };
+
+  // Simulate POST (replace with real fetch in production)
+  await new Promise(r => setTimeout(r, 1400));
+
+  // Mock response
+  const response = {
+    report_id: 'rpt_' + Math.random().toString(36).slice(2,9),
+    community: {
+      total_reports: 34,
+      breakdown: [
+        { type: state.precipLabel || 'Your report', pct: 68, cls: '' },
+        { type: 'Light Rain',  pct: 22, cls: 'bar2' },
+        { type: 'Drizzle',     pct: 10, cls: 'bar3' }
+      ]
+    }
+  };
+
+  // Save to localStorage
+  const timeStr = now.toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' });
+  localStorage.setItem(SKEY, new Date().toISOString());
+  localStorage.setItem(SDATAKEY, JSON.stringify({
+    type:  state.precipType,
+    label: state.precipLabel,
+    time:  timeStr
+  }));
+
+  renderConfirmation(response);
+  goToStep('done', 'forward');
+}
+
+function renderConfirmation(res) {
+  const locLabel = state.location.active === 'auto'
+    ? (state.location.auto?.label || 'Mississauga, ON')
+    : (state.location.manual || 'Mississauga, ON');
+
+  const timeStr = now.toLocaleTimeString('en-CA', { hour:'numeric', minute:'2-digit' });
+  const intStr  = state.intensityLabel ? ` · ${state.intensityLabel}` : '';
+
+  document.getElementById('confirmSummary').innerHTML = `
+    <div class="summary-row">
+      <span class="summary-ico">🌧</span>
+      <span><span class="summary-val">${state.precipLabel}</span>${intStr}</span>
+    </div>
+    <div class="summary-row">
+      <span class="summary-ico">⏱</span>
+      <span class="summary-val">${state.timingLabel || '—'}</span>
+    </div>
+    <div class="summary-row">
+      <span class="summary-ico">📍</span>
+      <span class="summary-val">${locLabel}</span>
+    </div>
+    <div class="summary-row">
+      <span class="summary-ico">🕐</span>
+      <span class="summary-val">${timeStr}</span>
+    </div>
+    ${state.note ? `<div class="summary-row"><span class="summary-ico">📝</span><span class="summary-val">"${state.note}"</span></div>` : ''}
+  `;
+
+  const barsHTML = res.community.breakdown.map((b, i) => `
+    <div class="stat-bar-row">
+      <div class="stat-bar-label">
+        <span class="stat-bar-name">${b.type}</span>
+        <span class="stat-bar-pct">${b.pct}%</span>
+      </div>
+      <div class="stat-bar-track">
+        <div class="stat-bar-fill ${b.cls}" data-width="${b.pct}" style="transition-delay:${i * 120}ms;"></div>
+      </div>
+    </div>
+  `).join('');
+
+  document.getElementById('communityCard').innerHTML = `
+    <div class="community-title">Community Reports Today</div>
+    <p class="comm-total"><strong>${res.community.total_reports} people</strong> in your area reported conditions today.</p>
+    ${barsHTML}
+  `;
+
+  // Animate bars after paint
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      document.querySelectorAll('.stat-bar-fill').forEach(bar => {
+        bar.style.width = bar.dataset.width + '%';
+      });
+    });
+  });
+}
+
+// ════════════════════════════════════════════════════════════
+// REPORT ANOTHER LOCATION
+// ════════════════════════════════════════════════════════════
+document.getElementById('reportAnotherBtn').addEventListener('click', () => {
+  // Reset state
+  state.precipType = null; state.precipLabel = null;
+  state.skipIntensity = false; state.intensity = null; state.intensityLabel = null;
+  state.timing = null; state.timingLabel = null;
+  state.note = '';
+  state.location = { auto: null, manual: null, active: 'auto' };
+
+  // Reset UI
+  document.querySelectorAll('.type-card').forEach(c => {
+    c.classList.remove('selected');
+    c.setAttribute('aria-checked','false');
+  });
+  document.getElementById('next1Btn').disabled = true;
+  document.getElementById('noteInput').value = '';
+  document.getElementById('charCount').textContent = '0';
+
+  // Remove localStorage so gate doesn't fire
+  localStorage.removeItem(SKEY);
+  localStorage.removeItem(SDATAKEY);
+
+  // Re-request geo for new location
+  requestGeo();
+
+  goToStep(1, 'back');
+});
+
+// ════════════════════════════════════════════════════════════
+// INIT — adapt timing step on page load
+// ════════════════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => adaptTimingStep());
+</script>
+
+</body>
+</html>
